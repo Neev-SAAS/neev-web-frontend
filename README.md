@@ -1,3 +1,5 @@
+🔴 $\color{red}{\text{WARNING It is in development mode not production ready}}$
+
 # Neev Web Frontend
 
 An elegant, robust, and highly secure multi-page **Enterprise Dashboard SaaS** application. Built with **Vue 3 (Composition API)**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **Pinia**, **Radix Vue**, and fully tested using **Vitest** on a robust virtual environment.
