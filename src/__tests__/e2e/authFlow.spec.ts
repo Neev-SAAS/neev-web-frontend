@@ -147,4 +147,31 @@ describe('End-to-End (E2E) Authentication and Navigation Flow', () => {
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/login')
   })
+
+  it('Flow 4: allows unauthenticated user to access /forgot-password but redirects authenticated user away', async () => {
+    // 1. Unauthenticated state
+    expect(authStore.isLoggedInState).toBe(false)
+    await router.push('/forgot-password')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/forgot-password')
+
+    // Navigate to /login to ensure the next push is a real route change
+    await router.push('/login')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/login')
+
+    // 2. Authenticate the user
+    const payloadObj = { given_name: 'E2E_Jane', family_name: 'E2E_Doe', email: 'e2e.jane@enterprise.com', exp: Math.floor(Date.now() / 1000) + 3600 }
+    const payloadBase64 = window.btoa(JSON.stringify(payloadObj))
+    const mockToken = `header.${payloadBase64}.signature`
+    
+    mockTokenValue = mockToken
+    authStore.checkAuthentication()
+    expect(authStore.isLoggedInState).toBe(true)
+
+    // 3. Authenticated user should be redirected to /dashboard when accessing /forgot-password
+    await router.push('/forgot-password')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/dashboard')
+  })
 })

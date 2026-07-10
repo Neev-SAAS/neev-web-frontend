@@ -85,7 +85,7 @@ onMounted(() => {
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <Label for="password" :class="errors.password ? 'text-destructive' : ''">Password</Label>
-                <a href="#" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Forgot password?</a>
+                <router-link to="/forgot-password" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Forgot password?</router-link>
               </div>
               <Input 
                 id="password" 

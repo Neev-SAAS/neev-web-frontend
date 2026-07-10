@@ -24,6 +24,11 @@ const router = createRouter({
       component: () => import('../views/auth/VerifyEmail.vue')
     },
     {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('../views/auth/ForgotPassword.vue')
+    },
+    {
       path: '/dashboard',
       name: 'dashboard',
       component: () => import('../views/dashboard/Dashboard.vue'),
@@ -62,7 +67,7 @@ router.beforeEach((to, from) => {
   }
 
   // 2. User cannot visit the login or register page if the user is already logged in
-  if ((to.name === 'login' || to.name === 'register') && loggedIn) {
+  if ((to.name === 'login' || to.name === 'register' || to.name === 'forgot-password') && loggedIn) {
     return { name: 'dashboard' }
   }
 
