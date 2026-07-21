@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { logInfo, incrementCounter, trackSpan } from '@/lib/otel'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -55,9 +56,9 @@ const router = createRouter({
 })
 
 // Implement navigation guards based on user requirements (using return-value based modern guards)
-router.beforeEach((to, from) => {
+router.beforeEach(async (to, from) => {
   const authStore = useAuthStore()
-  const loggedIn = authStore.checkAuthentication()
+  const loggedIn = await authStore.initializeAuth()
 
   // 1 & 3. User cannot visit restricted pages such as Dashboard, Profile, etc. without being logged in
   if (to.matched.some(record => record.meta.requiresAuth)) {
@@ -80,6 +81,30 @@ router.beforeEach((to, from) => {
       return { name: 'not-found' }
     }
   }
+})
+
+// Automatically track navigation metrics, logs, and spans on every page load/change
+router.afterEach((to, from) => {
+  const pageName = (to.name as string) || to.path
+  
+  // 1. Log transition at level INFO
+  logInfo(`Navigation to page: ${pageName}`, {
+    path: to.path,
+    name: pageName,
+    from: (from.name as string) || from.path || 'none'
+  })
+
+  // 2. Count page visit metric
+  incrementCounter('enterprise.navigation.page_views', 1, 'Total number of page views across the application', {
+    page: pageName
+  })
+
+  // 3. Trace route loading event with custom attributes
+  trackSpan(`navigation.render_page.${pageName}`, (span) => {
+    span.setAttribute('page.path', to.path)
+    span.setAttribute('page.name', pageName)
+    span.setAttribute('navigation.from', (from.name as string) || from.path || 'none')
+  })
 })
 
 export default router

@@ -121,9 +121,16 @@ async function checkSessionValidityOnServer() {
 }
 
 async function triggerAutoLogout() {
-  if (sessionTimerId) clearInterval(sessionTimerId)
-  if (countdownTimerId) clearInterval(countdownTimerId)
+  if (sessionTimerId) {
+    clearInterval(sessionTimerId)
+    sessionTimerId = null
+  }
+  if (countdownTimerId) {
+    clearInterval(countdownTimerId)
+    countdownTimerId = null
+  }
   try {
+    authStore.isLoggingOut = true
     await axios.post('/api/auth/logout')
   } catch (apiErr) {
     console.warn('Backend logout call during auto-logout returned an error, proceeding with client-side cleanup:', apiErr)
@@ -139,6 +146,9 @@ const handleActivityEvent = () => {
 
 // Check session status periodically
 const checkSessionStatus = () => {
+  // If user is already logged out or in the process of logging out, skip checks
+  if (!authStore.isLoggedInState) return
+
   // Calculate inactivity duration once
   const msSinceActive = Date.now() - lastActiveTime.value
 
@@ -266,7 +276,16 @@ function toggleSidebar() {
 }
 
 async function handleLogout() {
+  if (sessionTimerId) {
+    clearInterval(sessionTimerId)
+    sessionTimerId = null
+  }
+  if (countdownTimerId) {
+    clearInterval(countdownTimerId)
+    countdownTimerId = null
+  }
   try {
+    authStore.isLoggingOut = true
     await axios.post('/api/auth/logout')
   } catch (apiErr) {
     console.warn('Backend logout call returned an error, proceeding with client-side cleanup:', apiErr)

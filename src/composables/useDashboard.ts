@@ -1,10 +1,17 @@
+import { onMounted } from 'vue'
 import { 
   Users, 
   CreditCard, 
   Activity
 } from 'lucide-vue-next'
+import { logInfo, incrementCounter, trackSpan } from '@/lib/otel'
 
 export function useDashboard() {
+  onMounted(() => {
+    logInfo('User loaded Main Dashboard page')
+    incrementCounter('enterprise.dashboard.visits', 1, 'Total visits to dashboard overview')
+  })
+
   const kpis = [
     { name: 'Total Revenue', value: '$45,231.89', change: '+20.1% from last month', icon: CreditCard, trend: 'up' },
     { name: 'Active Users', value: '+2,350', change: '+180.1% from last month', icon: Users, trend: 'up' },
@@ -36,10 +43,23 @@ export function useDashboard() {
     }
   }
 
+  function downloadReport() {
+    logInfo('User clicked Download Report button')
+    incrementCounter('enterprise.dashboard.report_downloads', 1, 'Total PDF/CSV reports downloaded')
+    
+    // Simulate generation span
+    trackSpan('dashboard.download_report', (span) => {
+      span.setAttribute('report.format', 'CSV')
+      span.setAttribute('report.kpis_count', kpis.length)
+      console.log('Report downloaded successfully')
+    })
+  }
+
   return {
     kpis,
     recentSales,
     recentUsers,
     getStatusVariant,
+    downloadReport,
   }
 }

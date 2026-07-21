@@ -1,6 +1,6 @@
 {
-  "name": "Enterprise Dashboard SaaS",
-  "description": "A modern, open-source dashboard SaaS application built with Vue 3, Tailwind CSS, and shadcn-vue.",
+  "name": "Neev Web Frontend",
+  "description": "A modern, open-source web frontend SaaS application built with Vue 3, Tailwind CSS, and shadcn-vue.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

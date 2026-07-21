@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'otel-collector'
+    static_configs:
+      # Points to the OTel Collector's Prometheus exporter port inside the pod
+      - targets: ['otel-container:8889'] 

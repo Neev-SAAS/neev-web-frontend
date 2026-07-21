@@ -26,6 +26,7 @@ const {
   recentSales,
   recentUsers,
   getStatusVariant,
+  downloadReport,
 } = useDashboard()
 </script>
 
@@ -33,7 +34,7 @@ const {
   <div class="space-y-8">
     <div class="flex items-center justify-between">
       <h2 class="text-3xl font-bold tracking-tight text-foreground">Overview</h2>
-      <Button class="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
+      <Button @click="downloadReport" class="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
         <Download class="w-4 h-4" /> Download Report
       </Button>
     </div>

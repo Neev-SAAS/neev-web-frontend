@@ -1,10 +1,17 @@
+import { onMounted } from 'vue'
 import { 
   Monitor, 
   Smartphone, 
   Tablet,
 } from 'lucide-vue-next'
+import { logInfo, incrementCounter, trackSpan } from '@/lib/otel'
 
 export function useAnalytics() {
+  onMounted(() => {
+    logInfo('User loaded Analytics page')
+    incrementCounter('enterprise.analytics.visits', 1, 'Total visits to analytics page')
+  })
+
   const kpis = [
     { 
       title: 'Total Sessions', 
@@ -67,12 +74,24 @@ export function useAnalytics() {
 
   const maxTraffic = Math.max(...trafficData.flatMap(d => [d.direct, d.organic, d.referral]))
 
+  function exportData() {
+    logInfo('User clicked Export Data button')
+    incrementCounter('enterprise.analytics.exports', 1, 'Total data export files generated')
+    
+    trackSpan('analytics.export_data', (span) => {
+      span.setAttribute('export.range', 'Oct 1 - Oct 31, 2023')
+      span.setAttribute('export.metrics', 'Sessions, Duration, BounceRate')
+      console.log('Analytics data exported successfully')
+    })
+  }
+
   return {
     kpis,
     demographics,
     funnelSteps,
     devices,
     trafficData,
-    maxTraffic
+    maxTraffic,
+    exportData,
   }
 }

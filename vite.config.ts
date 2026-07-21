@@ -19,7 +19,29 @@ export default defineConfig(({mode}) => {
       proxy: {
         '/api': {
           target: 'http://localhost:8000',
-          changeOrigin: true,
+          changeOrigin: false,
+          xfwd: true,
+          configure: (proxy, _options) => {
+            proxy.on('proxyReq', (proxyReq, req, _res) => {
+              // Get the actual host from original request
+              const forwardedHost = req.headers['x-forwarded-host'] || req.headers.host || '';
+              const firstHost = Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost;
+              // Remove any port suffix from host to keep it clean (e.g. host:3000 -> host)
+              const cleanHost = firstHost.split(':')[0];
+              
+              if (cleanHost) {
+                proxyReq.setHeader('Host', cleanHost);
+                proxyReq.setHeader('X-Forwarded-Host', cleanHost);
+              }
+              
+              // Force forwarded protocol to https for cloud environments
+              const protoHeader = req.headers['x-forwarded-proto'] || 'https';
+              proxyReq.setHeader('X-Forwarded-Proto', protoHeader);
+              
+              // Set forwarded port to 443 to avoid backend appending 3000 or 8000 to the redirect_uri
+              proxyReq.setHeader('X-Forwarded-Port', '443');
+            });
+          }
         },
       },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

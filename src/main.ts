@@ -6,6 +6,10 @@ import './index.css'
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
 import { getAuthToken } from '@/lib/authHelpers'
+import { initOpenTelemetry } from '@/lib/otel'
+
+// Initialize OpenTelemetry
+initOpenTelemetry()
 
 // Set withCredentials for automatically accepting/sending cookies from/to the server
 axios.defaults.withCredentials = true
@@ -33,6 +37,12 @@ app.use(router)
 // Global response interceptor to handle expired sessions
 axios.interceptors.response.use(
   (response) => {
+    const authStore = useAuthStore()
+    const url = response.config?.url || ''
+    if (authStore.isLoggingOut || url.includes('/api/auth/logout')) {
+      return response
+    }
+
     // Check if the server returns 200 OK but with an error body indicating an invalid or expired session
     if (response.data && typeof response.data === 'object') {
       const data = response.data
@@ -44,9 +54,13 @@ axios.interceptors.response.use(
          errorMsg.toLowerCase().includes('unauthorized') ||
          errorMsg.toLowerCase().includes('token expired'))
       ) {
-        const authStore = useAuthStore()
+        const wasLoggedIn = localStorage.getItem('is_logged_in') === 'true' || authStore.isLoggedInState
         authStore.logout()
-        router.push('/login?expired=true')
+        if (wasLoggedIn) {
+          router.push('/login?expired=true')
+        } else {
+          router.push('/login')
+        }
         return Promise.reject(new Error('Invalid session response from server.'))
       }
     }
@@ -54,6 +68,11 @@ axios.interceptors.response.use(
   },
   (error) => {
     const authStore = useAuthStore()
+    const url = error.config?.url || ''
+    if (authStore.isLoggingOut || url.includes('/api/auth/logout')) {
+      return Promise.reject(error)
+    }
+
     let isInvalidSession = false
 
     if (error.response) {
@@ -75,12 +94,16 @@ axios.interceptors.response.use(
     }
 
     if (isInvalidSession) {
+      const wasLoggedIn = localStorage.getItem('is_logged_in') === 'true' || authStore.isLoggedInState
       authStore.logout()
-      router.push('/login?expired=true')
+      if (wasLoggedIn) {
+        router.push('/login?expired=true')
+      } else {
+        router.push('/login')
+      }
     }
     return Promise.reject(error)
   }
 )
 
 app.mount('#root')
-

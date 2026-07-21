@@ -24,6 +24,7 @@ const {
   devices,
   trafficData,
   maxTraffic,
+  exportData,
 } = useAnalytics()
 </script>
 
@@ -41,7 +42,7 @@ const {
           <span>Oct 1 - Oct 31, 2023</span>
           <ChevronDown class="w-4 h-4 text-muted-foreground" />
         </Button>
-        <Button class="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
+        <Button @click="exportData" class="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
           <Download class="w-4 h-4" /> Export Data
         </Button>
       </div>

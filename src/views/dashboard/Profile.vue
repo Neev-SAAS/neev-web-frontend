@@ -19,6 +19,9 @@ import {
 import { ref, computed } from 'vue'
 import 'intl-tel-input/styles'
 import { useProfile } from '@/composables/useProfile'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
 
 const {
   firstName,
@@ -228,8 +231,13 @@ function verifyOtpAndSave() {
                     type="email" 
                     v-model="email" 
                     autocomplete="email" 
+                    :disabled="authStore.isSocialLogin"
                     :class="generalErrors.email ? 'border-destructive focus-visible:ring-destructive' : ''"
                   />
+                  <p v-if="authStore.isSocialLogin" class="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
+                    <Info class="w-3.5 h-3.5 shrink-0 text-indigo-500" />
+                    <span>Email address cannot be modified for social accounts.</span>
+                  </p>
                   <span v-if="generalErrors.email" class="text-xs text-destructive block mt-1">{{ generalErrors.email }}</span>
                 </div>
                 <div class="space-y-2">
@@ -267,108 +275,119 @@ function verifyOtpAndSave() {
                 <CardDescription>Ensure your account is using a long, random password to stay secure.</CardDescription>
               </CardHeader>
               <CardContent class="max-w-md space-y-4">
-                <div class="space-y-2">
-                  <Label for="currentPassword" :class="securityErrors.currentPassword ? 'text-destructive' : ''">Current Password</Label>
-                  <div class="relative">
-                    <Input 
-                      id="currentPassword" 
-                      :type="showCurrentPassword ? 'text' : 'password'" 
-                      v-model="currentPassword" 
-                      autocomplete="current-password" 
-                      :class="`pr-10 ${securityErrors.currentPassword ? 'border-destructive focus-visible:ring-destructive' : ''}`"
-                    />
-                    <button 
-                      type="button" 
-                      class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
-                      @click="showCurrentPassword = !showCurrentPassword"
-                    >
-                      <Eye v-if="showCurrentPassword" class="w-4 h-4" />
-                      <EyeOff v-else class="w-4 h-4" />
-                    </button>
+                <div v-if="authStore.isSocialLogin" class="bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/50 p-4 rounded-lg flex items-start gap-3">
+                  <Info class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
+                  <div class="space-y-1">
+                    <h4 class="text-sm font-semibold text-indigo-905 dark:text-indigo-300">Social Authentication Enabled</h4>
+                    <p class="text-xs text-indigo-700/90 dark:text-indigo-400/95 leading-relaxed">
+                      Your account is authenticated via an external social provider (Google or LinkedIn). Password settings and security policy options are managed directly with your identity provider.
+                    </p>
                   </div>
-                  <span v-if="securityErrors.currentPassword" class="text-xs text-destructive block mt-1">{{ securityErrors.currentPassword }}</span>
                 </div>
-                <div class="space-y-2">
-                  <Label for="newPassword" :class="securityErrors.newPassword ? 'text-destructive' : ''">New Password</Label>
-                  <div class="relative">
-                    <Input 
-                      id="newPassword" 
-                      :type="showNewPassword ? 'text' : 'password'" 
-                      v-model="newPassword" 
-                      autocomplete="new-password" 
-                      :class="`pr-10 ${securityErrors.newPassword ? 'border-destructive focus-visible:ring-destructive' : ''}`"
-                    />
-                    <button 
-                      type="button" 
-                      class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
-                      @click="showNewPassword = !showNewPassword"
-                    >
-                      <Eye v-if="showNewPassword" class="w-4 h-4" />
-                      <EyeOff v-else class="w-4 h-4" />
-                    </button>
-                  </div>
-                  
-                  <!-- Password Strength Indicator -->
-                  <div class="mt-2 space-y-2">
-                    <div class="flex items-center justify-between text-xs">
-                      <span class="text-muted-foreground">Password strength:</span>
-                      <span :class="['font-semibold', passwordStrength.textColorClass]">
-                        {{ passwordStrength.text }}
-                      </span>
-                    </div>
-                    
-                    <!-- Progress meter -->
-                    <div class="grid grid-cols-4 gap-1.5 h-1.5">
-                      <div 
-                        v-for="index in 4" 
-                        :key="index"
-                        :class="[
-                          'h-full rounded-full transition-all duration-300',
-                          index <= passwordStrength.score ? passwordStrength.colorClass : 'bg-muted'
-                        ]"
+                <div v-else class="space-y-4">
+                  <div class="space-y-2">
+                    <Label for="currentPassword" :class="securityErrors.currentPassword ? 'text-destructive' : ''">Current Password</Label>
+                    <div class="relative">
+                      <Input 
+                        id="currentPassword" 
+                        :type="showCurrentPassword ? 'text' : 'password'" 
+                        v-model="currentPassword" 
+                        autocomplete="current-password" 
+                        :class="`pr-10 ${securityErrors.currentPassword ? 'border-destructive focus-visible:ring-destructive' : ''}`"
                       />
+                      <button 
+                        type="button" 
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
+                        @click="showCurrentPassword = !showCurrentPassword"
+                      >
+                        <Eye v-if="showCurrentPassword" class="w-4 h-4" />
+                        <EyeOff v-else class="w-4 h-4" />
+                      </button>
+                    </div>
+                    <span v-if="securityErrors.currentPassword" class="text-xs text-destructive block mt-1">{{ securityErrors.currentPassword }}</span>
+                  </div>
+                  <div class="space-y-2">
+                    <Label for="newPassword" :class="securityErrors.newPassword ? 'text-destructive' : ''">New Password</Label>
+                    <div class="relative">
+                      <Input 
+                        id="newPassword" 
+                        :type="showNewPassword ? 'text' : 'password'" 
+                        v-model="newPassword" 
+                        autocomplete="new-password" 
+                        :class="`pr-10 ${securityErrors.newPassword ? 'border-destructive focus-visible:ring-destructive' : ''}`"
+                      />
+                      <button 
+                        type="button" 
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
+                        @click="showNewPassword = !showNewPassword"
+                      >
+                        <Eye v-if="showNewPassword" class="w-4 h-4" />
+                        <EyeOff v-else class="w-4 h-4" />
+                      </button>
                     </div>
                     
-                    <!-- Criteria checklist -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 mt-2 text-xs">
-                      <div 
-                        v-for="criterion in passwordStrength.criteria" 
-                        :key="criterion.label"
-                        class="flex items-center gap-1.5 transition-colors duration-200"
-                        :class="criterion.met ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted-foreground'"
-                      >
-                        <Check v-if="criterion.met" class="w-3.5 h-3.5 shrink-0" />
-                        <Circle v-else class="w-3.5 h-3.5 text-muted-foreground/30 shrink-0" />
-                        <span>{{ criterion.label }}</span>
+                    <!-- Password Strength Indicator -->
+                    <div class="mt-2 space-y-2">
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="text-muted-foreground">Password strength:</span>
+                        <span :class="['font-semibold', passwordStrength.textColorClass]">
+                          {{ passwordStrength.text }}
+                        </span>
+                      </div>
+                      
+                      <!-- Progress meter -->
+                      <div class="grid grid-cols-4 gap-1.5 h-1.5">
+                        <div 
+                          v-for="index in 4" 
+                          :key="index"
+                          :class="[
+                            'h-full rounded-full transition-all duration-300',
+                            index <= passwordStrength.score ? passwordStrength.colorClass : 'bg-muted'
+                          ]"
+                        />
+                      </div>
+                      
+                      <!-- Criteria checklist -->
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 mt-2 text-xs">
+                        <div 
+                          v-for="criterion in passwordStrength.criteria" 
+                          :key="criterion.label"
+                          class="flex items-center gap-1.5 transition-colors duration-200"
+                          :class="criterion.met ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted-foreground'"
+                        >
+                          <Check v-if="criterion.met" class="w-3.5 h-3.5 shrink-0" />
+                          <Circle v-else class="w-3.5 h-3.5 text-muted-foreground/30 shrink-0" />
+                          <span>{{ criterion.label }}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <span v-if="securityErrors.newPassword" class="text-xs text-destructive block mt-1">{{ securityErrors.newPassword }}</span>
-                </div>
-                <div class="space-y-2">
-                  <Label for="confirmNewPassword" :class="securityErrors.confirmPassword ? 'text-destructive' : ''">Confirm New Password</Label>
-                  <div class="relative">
-                    <Input 
-                      id="confirmNewPassword" 
-                      :type="showConfirmPassword ? 'text' : 'password'" 
-                      v-model="confirmPassword" 
-                      autocomplete="new-password" 
-                      :class="`pr-10 ${securityErrors.confirmPassword ? 'border-destructive focus-visible:ring-destructive' : ''}`"
-                    />
-                    <button 
-                      type="button" 
-                      class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
-                      @click="showConfirmPassword = !showConfirmPassword"
-                    >
-                      <Eye v-if="showConfirmPassword" class="w-4 h-4" />
-                      <EyeOff v-else class="w-4 h-4" />
-                    </button>
+                    <span v-if="securityErrors.newPassword" class="text-xs text-destructive block mt-1">{{ securityErrors.newPassword }}</span>
                   </div>
-                  <span v-if="securityErrors.confirmPassword" class="text-xs text-destructive block mt-1">{{ securityErrors.confirmPassword }}</span>
+                  <div class="space-y-2">
+                    <Label for="confirmNewPassword" :class="securityErrors.confirmPassword ? 'text-destructive' : ''">Confirm New Password</Label>
+                    <div class="relative">
+                      <Input 
+                        id="confirmNewPassword" 
+                        :type="showConfirmPassword ? 'text' : 'password'" 
+                        v-model="confirmPassword" 
+                        autocomplete="new-password" 
+                        :class="`pr-10 ${securityErrors.confirmPassword ? 'border-destructive focus-visible:ring-destructive' : ''}`"
+                      />
+                      <button 
+                        type="button" 
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
+                        @click="showConfirmPassword = !showConfirmPassword"
+                      >
+                        <Eye v-if="showConfirmPassword" class="w-4 h-4" />
+                        <EyeOff v-else class="w-4 h-4" />
+                      </button>
+                    </div>
+                    <span v-if="securityErrors.confirmPassword" class="text-xs text-destructive block mt-1">{{ securityErrors.confirmPassword }}</span>
+                  </div>
                 </div>
               </CardContent>
-              <CardFooter class="bg-muted justify-end border-t border-border p-6">
+              <CardFooter v-if="!authStore.isSocialLogin" class="bg-muted justify-end border-t border-border p-6">
                 <Button type="submit" class="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
                   Update Password
                 </Button>

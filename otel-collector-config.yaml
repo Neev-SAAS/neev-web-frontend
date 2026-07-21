@@ -1,0 +1,76 @@
+# OpenTelemetry Collector Configuration File
+# This configuration defines receivers, processors, exporters, and pipelines for client-side and server-side telemetry.
+
+receivers:
+  # OTLP receiver supports both gRPC (default port 4317) and HTTP (default port 4318) protocols
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          # Allow incoming requests from local and production web clients
+          allowed_origins:
+            - "http://localhost:3000"
+          # - "*"                                 # Use wildcard ONLY for initial sandbox testing
+          allowed_headers:
+            - "Content-Type"
+            - "Authorization"
+
+processors:
+  # Batch processor groups spans, metrics, or logs to reduce the number of outgoing connections
+  batch:
+    send_batch_size: 8192
+    timeout: 5s
+    send_batch_max_size: 10240
+
+  # Memory limiter prevents the collector from crashing under high load
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 75
+    spike_limit_percentage: 15
+
+exporters:
+  # Debug exporter logs detailed telemetry to stdout for developer troubleshooting
+  debug:
+    verbosity: basic # Options: silent, basic, normal, detailed
+
+  # Placeholder: Standard OTLP exporter to forward telemetry to an external backend (e.g., Dynatrace, Datadog, Honeycomb, New Relic)
+  # otlp:
+  #   endpoint: "api.honeycomb.io:443"
+  #   headers:
+  #     "x-honeycomb-team": "YOUR_API_KEY"
+
+  # Example: Forwarding traces to Jaeger or Zipkin
+  otlp/jaeger:
+    endpoint: "jaeger-container:4317"
+    tls:
+      insecure: true
+
+  # Placeholder: Prometheus exporter for exposing metrics scraped by Prometheus
+  prometheus:
+    endpoint: "0.0.0.0:8889"
+    namespace: "neev-web-frontend"
+
+service:
+  # Configures self-observability of the collector
+  telemetry:
+    logs:
+      level: "info"
+
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug, otlp/jaeger]
+
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug, prometheus]
+
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]

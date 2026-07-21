@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Github, LayoutDashboard, AlertCircle } from 'lucide-vue-next'
+import { Linkedin, LayoutDashboard, AlertCircle } from 'lucide-vue-next'
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, Input, Label } from '@/components/ui'
 import { useLogin } from '@/composables/useLogin'
 
@@ -12,6 +12,7 @@ const {
   showErrorToast,
   errorMessage,
   handleLogin,
+  handleSocialLogin,
   errors,
 } = useLogin()
 
@@ -22,10 +23,22 @@ const showExpiredAlert = ref(false)
 onMounted(() => {
   if (route.query.expired === 'true') {
     showExpiredAlert.value = true
+    
     // Cleanly clear the expired query parameter from the URL bar immediately
     const nextQuery = { ...route.query }
     delete nextQuery.expired
-    router.replace({ query: nextQuery })
+    router.replace({ path: route.path, query: nextQuery })
+
+    // Also use native history API as a robust fallback to ensure it is immediately stripped from the window location
+    try {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('expired')) {
+        url.searchParams.delete('expired')
+        window.history.replaceState(null, '', url.pathname + url.search)
+      }
+    } catch (e) {
+      console.warn('Failed to strip expired query parameter from window location:', e)
+    }
   }
 })
 </script>
@@ -113,7 +126,12 @@ onMounted(() => {
           </div>
 
           <div class="mt-8 grid grid-cols-2 gap-4">
-            <Button variant="outline" class="h-11 gap-2 border-slate-200 hover:bg-slate-50">
+            <Button 
+              type="button" 
+              variant="outline" 
+              class="h-11 gap-2 border-slate-200 hover:bg-slate-50"
+              @click="handleSocialLogin('google')"
+            >
               <svg class="h-5 w-5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
                 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
@@ -122,9 +140,14 @@ onMounted(() => {
               </svg>
               Google
             </Button>
-            <Button variant="outline" class="h-11 gap-2 border-slate-200 hover:bg-slate-50">
-              <Github class="h-5 w-5" />
-              GitHub
+            <Button 
+              type="button" 
+              variant="outline" 
+              class="h-11 gap-2 border-slate-200 hover:bg-slate-50 text-[#0077B5] hover:text-[#0077B5]/90"
+              @click="handleSocialLogin('linkedin')"
+            >
+              <Linkedin class="h-5 w-5 fill-current" />
+              LinkedIn
             </Button>
           </div>
         </CardContent>

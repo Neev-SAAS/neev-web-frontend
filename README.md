@@ -1,6 +1,4 @@
-🔴 $\color{red}{\text{WARNING It is in development mode not production ready}}$
-
-# Neev Web Frontend
+# Enterprise Dashboard SaaS
 
 An elegant, robust, and highly secure multi-page **Enterprise Dashboard SaaS** application. Built with **Vue 3 (Composition API)**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **Pinia**, **Radix Vue**, and fully tested using **Vitest** on a robust virtual environment.
 
@@ -100,6 +98,16 @@ src/
 *   **High Contrast Layouts**: Soft off-whites, neutral deep charcoal grays, crisp text, and clean negative space to present an eye-safe, professional atmosphere.
 *   **Smooth Motion & Transitions**: Utilizes `motion` and Vue transit blocks to handle subtle fade-ins, sliding panels, and hover feedback.
 
+### 5. 🌐 OpenTelemetry Monitoring & Observability
+*   **Unified Tracing, Metrics, and Logs**: Integrates a complete, standard OpenTelemetry (v2.x) client-side instrument framework initialized on startup (`otel.ts`).
+*   **Automatic HTTP/Fetch Instrumentation**: Automatically intercepts and traces all outgoing AJAX/HTTP request dependencies (`fetch` and `XMLHttpRequest`) via auto-instrumentation packages.
+*   **Real-time Observability Fallbacks**: Features active console exporters for traces, metrics (periodic reports), and logs, ensuring live developer feedback during local testing.
+*   **Production OTLP Collectors ready**: Supports seamless forwarding of traces, metrics, and logs to any compliant OpenTelemetry collector endpoint simply by defining `VITE_OTEL_EXPORTER_OTLP_ENDPOINT` in your environment.
+*   **Declarative Helpers**: Exposes global telemetry API helpers:
+    *   `trackSpan(name, fn, attributes)`: Wrap critical function runs in active telemetry spans.
+    *   `logInfo()`, `logWarn()`, `logError()`: Emit severity-aware logging telemetry.
+    *   `incrementCounter(name, value, description, attributes)`: Record business & system metrics (e.g., auth success/failure rates).
+
 ---
 
 ## ⚡ Tech Stack
@@ -171,6 +179,7 @@ npm run test
 1.  **Unit Tests (`src/__tests__/unit/`)**
     *   `authHelpers.spec.ts`: Validates cookie parsing, token storage, deletion, JWT parsing safety, and session expiration calculation.
     *   `authStore.spec.ts`: Validates Pinia global auth states, verifying proper log-in credentials processing and session clears.
+    *   `otel.spec.ts`: Verifies complete OpenTelemetry core utilities initialization, traces span creation, logs record emission, and metrics logging indicators.
 2.  **Component Tests (`src/__tests__/components/`)**
     *   `Login.spec.ts`: Tests the Login view rendering, validating fields, throwing form errors via `vee-validate`, mocking backend axios failures, and asserting successful redirect triggers.
     *   `Profile.spec.ts`: Flattens Radix Vue Tab Content wrappers to test General fields, invalid form updates, and password criteria strength checklists dynamically.

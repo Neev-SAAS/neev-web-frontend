@@ -3,6 +3,7 @@ import { useForm, useField } from 'vee-validate'
 import intlTelInput from 'intl-tel-input'
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
+import { logInfo, logWarn, logError, incrementCounter, trackSpan } from '@/lib/otel'
 
 export function useProfile() {
   const authStore = useAuthStore()
@@ -220,6 +221,8 @@ export function useProfile() {
   }, { immediate: true })
 
   onMounted(async () => {
+    logInfo('User loaded Profile Settings page')
+    incrementCounter('enterprise.profile.visits', 1, 'Total visits to profile settings page')
     await loadProfile()
     originalMobileNumber.value = mobileNumber.value || ''
   })
@@ -234,13 +237,25 @@ export function useProfile() {
   })
 
   const handleSaveGeneral = generalForm.handleSubmit(async (values) => {
+    incrementCounter('enterprise.profile.save_general_attempts', 1, 'Total profile general info save attempts')
+    logInfo('User attempting to save general profile settings', { email: values.email })
+
     try {
-      await axios.put('/api/dashboard/profile', {
-        email: values.email,
-        phone: values.mobileNumber,
-        countryCode: values.countryCode
+      await trackSpan('profile.save_general', async (span) => {
+        span.setAttribute('profile.email', values.email)
+        span.setAttribute('profile.countryCode', values.countryCode)
+        
+        await axios.put('/api/dashboard/profile', {
+          email: values.email,
+          phone: values.mobileNumber,
+          countryCode: values.countryCode
+        })
+        
+        logInfo('Successfully saved profile settings via API', { email: values.email })
       })
-    } catch (err) {
+    } catch (err: any) {
+      logError('Error saving profile settings, using client-side fallback', err, { email: values.email })
+      incrementCounter('enterprise.profile.save_general_fallback', 1, 'Profile save falls back to client side')
       console.error('Error saving profile settings, using client-side fallback:', err)
     } finally {
       // Update global reactive profile state in Pinia store
@@ -250,6 +265,7 @@ export function useProfile() {
         email: values.email
       })
       
+      incrementCounter('enterprise.profile.save_general_success', 1, 'Total successful general profile saves')
       triggerToast('General settings saved!', 'success')
     }
   })
@@ -274,18 +290,30 @@ export function useProfile() {
   const handleChangePassword = securityForm.handleSubmit(async (values) => {
     if (values.newPassword === values.currentPassword) {
       triggerToast('New password cannot be the same as your current password', 'error')
+      logWarn('User attempted to set new password same as current password')
       return
     }
+
+    incrementCounter('enterprise.profile.change_password_attempts', 1, 'Total change password attempts')
+    logInfo('User attempting to change password')
+
     try {
-      await axios.post('/api/auth/update-password', {
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword
+      await trackSpan('profile.change_password', async (span) => {
+        await axios.post('/api/auth/update-password', {
+          currentPassword: values.currentPassword,
+          newPassword: values.newPassword
+        })
+        
+        logInfo('Password changed successfully')
+        incrementCounter('enterprise.profile.change_password_success', 1, 'Successful password changes')
+        triggerToast('Password changed successfully!', 'success')
+        securityForm.resetForm()
       })
-      triggerToast('Password changed successfully!', 'success')
-      securityForm.resetForm()
     } catch (err: any) {
       console.error('Error changing password:', err)
       const errorMsg = err.response?.data?.message || err.response?.data?.error || 'Failed to change password. Please try again.'
+      logError('Failed to change password', err, { reason: errorMsg })
+      incrementCounter('enterprise.profile.change_password_failure', 1, 'Failed password changes', { reason: errorMsg })
       triggerToast(errorMsg, 'error')
     }
   })
@@ -300,6 +328,8 @@ export function useProfile() {
 
   function proceedDeleteAccount() {
     showDeleteConfirm.value = false
+    logWarn('User confirmed account deletion initiation', { email: authStore.email })
+    incrementCounter('enterprise.profile.delete_account_initiated', 1, 'Total account deletions initiated', { email: authStore.email })
     triggerToast('Account deletion initiated.', 'info')
   }
 

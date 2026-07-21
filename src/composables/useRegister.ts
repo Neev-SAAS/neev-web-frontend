@@ -2,6 +2,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm, useField } from 'vee-validate'
 import axios from 'axios'
+import { logInfo, logError, incrementCounter, trackSpan } from '@/lib/otel'
 
 export function useRegister() {
   const router = useRouter()
@@ -11,6 +12,8 @@ export function useRegister() {
 
   onMounted(() => {
     document.documentElement.classList.remove('dark')
+    logInfo('User visited Register page')
+    incrementCounter('enterprise.auth.register_visits', 1, 'Total visits to register page')
   })
 
   const { handleSubmit, errors } = useForm({
@@ -66,24 +69,41 @@ export function useRegister() {
     showErrorToast.value = false
     errorMessage.value = ''
     
-    try {
-      await axios.post('/api/auth/register', {
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-        password: values.password,
-      })
+    incrementCounter('enterprise.auth.register_attempts', 1, 'Total registration attempts initiated', { email: values.email })
+    logInfo('User initiated registration attempt', { email: values.email })
 
-      // Success! Redirect to verify email message page
-      router.push('/verify-email')
+    try {
+      await trackSpan('auth.register', async (span) => {
+        span.setAttribute('user.email', values.email)
+        span.setAttribute('user.firstName', values.firstName)
+        span.setAttribute('user.lastName', values.lastName)
+
+        await axios.post('/api/auth/register', {
+          firstName: values.firstName,
+          lastName: values.lastName,
+          email: values.email,
+          password: values.password,
+        })
+
+        logInfo('User successfully registered, pending email verification', { email: values.email })
+        incrementCounter('enterprise.auth.register_success', 1, 'Total successful registrations', { email: values.email })
+
+        // Success! Redirect to verify email message page
+        router.push('/verify-email')
+      }, { 'auth.flow': 'registration' })
     } catch (err: any) {
+      let msg = ''
       if (err.response && err.response.data) {
         const data = err.response.data
-        errorMessage.value = data.error || data.message || 'Registration failed'
+        msg = data.error || data.message || 'Registration failed'
       } else {
-        errorMessage.value = err.message || 'An error occurred during registration'
+        msg = err.message || 'An error occurred during registration'
       }
+      errorMessage.value = msg
       showErrorToast.value = true
+
+      logError('User registration attempt failed', err, { email: values.email, reason: msg })
+      incrementCounter('enterprise.auth.register_failure', 1, 'Total failed registrations', { email: values.email, reason: msg })
     } finally {
       isLoading.value = false
     }
